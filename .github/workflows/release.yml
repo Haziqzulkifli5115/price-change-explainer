@@ -1,0 +1,31 @@
+name: Release
+# Builds the Windows installer on a Windows runner and attaches it to the GitHub Release of a v* tag.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - run: pyinstaller installer\pcx.spec --noconfirm --distpath dist --workpath build
+      - name: Installer (Inno Setup is preinstalled on the Windows runner)
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\pcx.iss "/DMyVersion=$v"
+      - name: Check the installer holds no key
+        shell: pwsh
+        run: |
+          $hits = Select-String -Path dist\PriceChangeExplainer\* -Pattern 'sk-[A-Za-z0-9_-]{20,}' -List -ErrorAction SilentlyContinue
+          if ($hits) { throw "possible key in the build" }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/PriceChangeExplainer-Setup-*.exe

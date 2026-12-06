@@ -1,0 +1,2 @@
+[console_scripts]
+pcx = pcx.__main__:cli

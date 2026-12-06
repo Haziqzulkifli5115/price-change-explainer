@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "price-change-explainer"
+version = "1.0.0"
+description = "Explains why a product's material cost changed, from legacy SAP exports and Excel price lists"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Haziq Zulkifli" }]
+
+[project.scripts]
+pcx = "pcx.__main__:cli"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pcx = ["web/templates/*.html", "web/static/*"]

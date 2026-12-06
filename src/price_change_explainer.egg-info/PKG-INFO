@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: price-change-explainer
+Version: 1.0.0
+Summary: Explains why a product's material cost changed, from legacy SAP exports and Excel price lists
+Author: Haziq Zulkifli
+License: MIT
+Requires-Python: >=3.10
+License-File: LICENSE
+Dynamic: license-file

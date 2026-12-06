@@ -1,0 +1,26 @@
+digraph G {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.55, pad=0.3, label="price-change-explainer (Scenario 1): architecture and data flow (grey = legacy, unchanged; blue = new)", labelloc=t];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#e8f0fe", color="#3367d6"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+  subgraph cluster_legacy { label="Legacy (unchanged; suppliers keep emailing, item manager keeps Excel)"; style="filled,rounded"; fillcolor="#f1f1f1"; color="#999999";
+    sapdb [label="SAP database\nNO CONNECTION", shape=cylinder, fillcolor="#dddddd", color="#888888"];
+    exports [label="exports/ (read only)\nSAP_EXPORT_BOM.csv\nSAP_EXPORT_COSTED_BOM.csv\nSAP_EXPORT_PRICE_CONDITIONS.csv\nSE16_LFA1 / MARA / TCURR.txt", shape=folder, fillcolor="#dddddd", color="#888888"];
+    company [label="company_files/ (read only)\nprice_lists/*.xlsx (49, 4 layouts)\nOld Product Bom/*.xlsx (12)", shape=folder, fillcolor="#dddddd", color="#888888"];
+    sapdb -> exports [label="EXPORT screen", color="#888888"];
+  }
+  subgraph cluster_app { label="New: local Python program (127.0.0.1)"; style="rounded"; color="#3367d6";
+    clean [label="1. Clean\nsrc/pcx/sap.py, excel.py, dataset.py\nprovenance file/sheet/row\nissues flagged, SAP wins"];
+    cost [label="2. Re-cost + check\nsrc/pcx/costing.py\n(reproduces SAP and FY2025 exactly)"];
+    ev [label="3. Compare + evidence pack\nsrc/pcx/evidence.py\nitems up/down, contribution,\nfacts E1.. with exact remark + source"];
+    graphn [label="4. LangGraph workflow\nsrc/pcx/ai/graph.py\ncache | budget | LLM | verify | fallback"];
+    ver [label="Verifier (code)\nsrc/pcx/ai/verify.py"];
+    web [label="5. Local web page (Flask)\nsrc/pcx/web/app.py\none answer per product + sources\n2027 outlook, CSV"];
+    csvout [label="output/clean/*.csv\n+ issues.csv", shape=note, fillcolor="#e6f4ea", color="#188038"];
+    settings [label="settings: env / .env, then\n%APPDATA%\\PriceChangeExplainer\\settings.json", shape=note, fillcolor="#ffffff"];
+  }
+  llm [label="OpenAI API gpt-6-luna\n(facts only: no prices,\nno paths, no people)", fillcolor="#fff4e5", color="#e8710a"];
+  user [label="Procurement\n(browser)", shape=oval, fillcolor="#ffffff"];
+  exports -> clean; company -> clean; clean -> csvout [style=dashed]; clean -> cost; cost -> ev; ev -> graphn;
+  graphn -> llm; llm -> ver [label="JSON answer"]; ver -> graphn [label="ok / retry / fallback"]; graphn -> web; ev -> web [label="numbers + sources"];
+  user -> web; settings -> web [style=dotted];
+}

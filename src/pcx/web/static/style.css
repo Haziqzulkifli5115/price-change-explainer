@@ -1,0 +1,17 @@
+:root{--fg:#1b1b1b;--muted:#555;--up:#b3261e;--down:#146c2e;--line:#d0d0d0;--accent:#1a56db;--bg:#fff}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif;color:var(--fg);background:var(--bg)}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:#fff;padding:4px;z-index:2}
+.top{display:flex;justify-content:space-between;align-items:center;padding:.6rem 1rem;background:#0f2a4a;color:#fff;flex-wrap:wrap}
+.top a{color:#fff;margin-left:1rem}.brand{font-weight:700;margin-left:0!important}
+main{max-width:1200px;margin:0 auto;padding:1rem}footer{color:var(--muted);font-size:.85rem;text-align:center;padding:1rem}
+a{color:var(--accent)}a:focus,button:focus,input:focus,summary:focus{outline:3px solid #f5a623;outline-offset:2px}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+.num{text-align:right;white-space:nowrap}.up .num,.num.up,.headline.up{color:var(--up)}.down .num,.num.down,.headline.down{color:var(--down)}
+.headline{font-size:1.2rem;font-weight:600}.muted{color:var(--muted)}.src{display:block;color:var(--muted);font-size:.8rem}
+.facts{list-style:none;padding:0;margin:0}.facts li{margin-bottom:.4rem}.fid{font-family:monospace;background:#eef;padding:0 .3rem;margin-right:.3rem}
+.badge{display:inline-block;border-radius:4px;padding:0 .35rem;font-size:.8rem;margin-left:.2rem}.warn{background:#fff3cd;color:#664d03}.bad{background:#f8d7da;color:#842029}
+.ok{color:var(--down)}li.bad{color:var(--up);background:none}.alert{background:#f8d7da;padding:.6rem;border-radius:4px}
+button{background:var(--accent);color:#fff;border:0;border-radius:4px;padding:.5rem 1rem;font-size:1rem;cursor:pointer}button[disabled]{background:#9aa;cursor:not-allowed}
+label{display:block;margin-top:.6rem;font-weight:600}label.inline{font-weight:400}input[type=password],input:not([type]),input[type=text]{width:100%;max-width:640px;padding:.45rem;border:1px solid #888;border-radius:4px;font-size:1rem}
+fieldset{border:1px solid var(--line);margin:1rem 0;padding:1rem}.answer-theme{margin:.5rem 0}.spinner{display:inline-block;width:1em;height:1em;border:3px solid #ccc;border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite;vertical-align:middle}
+@keyframes s{to{transform:rotate(360deg)}}
