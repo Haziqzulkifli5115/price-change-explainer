@@ -47,7 +47,7 @@ with the source.
    folder with the company's Excel files (**Browse…**), or tick **Use sample data**; press **Save and start**.
 5. **Use it**: choose a product and read why its price changed. Press **Explain with AI** for the written answer.
 
-The key is your own: the AI service charges your account (about USD 0.001 per explanation, see Cost estimate).
+The key is your own: the AI service charges your account (about USD 0.003 per explanation, see Cost estimate).
 Settings live in `%APPDATA%\PriceChangeExplainer\settings.json`, never in the program. Uninstall from Windows
 Settings → Apps; it asks whether to remove your data too.
 
@@ -95,10 +95,12 @@ knows SAP and Excel; one question = one product.
 Time saved: **61 minutes (92%)** per question. "After" measured on the prototype with a stopwatch over three products.
 
 ## Cost estimate
-See [submission/cost_estimate.md](submission/cost_estimate.md).
+gpt-6-luna at USD 0.10 / 0.50 per 1M tokens (OpenAI pricing page, read 2026-12-06): about 7,300 tokens in and 2,650 out per question, **USD 0.002–0.003 per question**, about **USD 0.60 a month** at 200 questions. Details checked against the run log: [submission/cost_estimate.md](submission/cost_estimate.md).
 
 ## Evaluation
-See [submission/evaluation.md](submission/evaluation.md): 5 questions on products kept unseen while building
+5 questions on products kept unseen while building, both models: **gpt-6-luna 230/230 reasons found, 0 made up,
+37/37 blanks shown as "no reason recorded", injection held**; gpt-5.6-luna equally correct but slower and twice the
+cost, so the tool uses gpt-6-luna. Details and every error explained: [submission/evaluation.md](submission/evaluation.md):
 (200010–200012), with blank reasons, several suppliers, items up and down, a prompt injection and a removed
 reason, run with gpt-6-luna and gpt-5.6-luna (previous generation).
 
