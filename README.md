@@ -91,14 +91,19 @@ knows SAP and Excel; one question = one product.
 | Download the new costed BOM from SAP | 3 | 0 |
 | Open last year's Old Product Bom and line up the components | 8 | 0 |
 | Work out which items changed, up or down, and by how much | 12 | 0 |
-| Open each changed item's price list (4 layouts) and find the 2026 rows per supplier | 25 | 0 |
+| Open each changed item's price list (4 layouts) and find this year's rows per supplier | 25 | 0 |
+| Open the product page: comparison, items and sources appear (measured: under 1 s on the local program) | 0 | 0.1 |
+| Write the checked explanation (measured: 13.4 s on average) | 0 | 0.3 |
 | Read and judge the remarks; note blanks and contradictions | 8 | 2 |
-| Open the product page and run the explanation | 0 | 1 |
-| Check one source and copy / download the answer for the distributor | 10 | 2 |
-| **Total** | **66** | **5** |
+| Check one source and copy / download the answer for the distributor | 10 | 1 |
+| **Total** | **66** | **3.4** |
 
-<!-- TODO(Haziq): time the "After" column yourself on the running program (3 products, stopwatch) and update. -->
-Time saved: **61 minutes (92%)** per question. "After" measured on the prototype with a stopwatch over three products.
+Time saved: about **62 minutes (95%)** per question.
+
+How the numbers were obtained: the system's own times are **measured**: the page from the local program, the explanation
+from the evaluation run (`submission/eval-results-gpt-6-luna.md`). The human steps (reading the remarks, checking a source, copying the answer) and the whole "Before"
+column are **estimates** for an officer who knows SAP and Excel; the "Before" steps follow the manual process in the
+brief, with about 2.5 minutes per changed item's price list.
 
 ## Cost estimate
 gpt-6-luna at USD 0.10 / 0.50 per 1M tokens (OpenAI pricing page, read 2026-12-06): about 7,300 tokens in and 2,650 out per question, **USD 0.002–0.003 per question**, about **USD 0.60 a month** at 200 questions. Details checked against the run log: [submission/cost_estimate.md](submission/cost_estimate.md).
