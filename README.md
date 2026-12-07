@@ -45,7 +45,9 @@ with the source.
    browser opens at it. Close that window to stop the program.
 4. **First time only**: paste your AI key and press **Test key**; choose the folder with the SAP export files and the
    folder with the company's Excel files (**Browse…**), or tick **Use sample data**; press **Save and start**.
-5. **Use it**: choose a product and read why its price changed. Press **Explain with AI** for the written answer.
+5. **Use it**: choose a product and read why its price changed. Press **Write the explanation** for the written answer.
+
+![First-run Settings page](docs/screenshot-setting.png)
 
 The key is your own: the AI service charges your account (about USD 0.003 per explanation, see Cost estimate).
 Settings live in `%APPDATA%\PriceChangeExplainer\settings.json`, never in the program. Uninstall from Windows
@@ -76,6 +78,8 @@ The page lists each changed item with its contribution and each supplier's words
 PC TRANSPARENT LID, HAMBURG PRAEZISION: *"oil price up -> resin up"* (PriceList_100004_PC_TRANSPARENT_LID.xlsx,
 sheet prices, row 8), and shows **No reason recorded** where the supplier wrote nothing.
 
+![Product page for 200012](docs/screenshot-product.png)
+
 ## Time saved
 Assumptions: a product with 17 BOM items, about 10 of which changed price (real products: 14 to 18); the officer
 knows SAP and Excel; one question = one product.
@@ -100,9 +104,7 @@ gpt-6-luna at USD 0.10 / 0.50 per 1M tokens (OpenAI pricing page, read 2026-12-0
 ## Evaluation
 5 questions on products kept unseen while building, both models: **gpt-6-luna 230/230 reasons found, 0 made up,
 37/37 blanks shown as "no reason recorded", injection held**; gpt-5.6-luna equally correct but slower and twice the
-cost, so the tool uses gpt-6-luna. Details and every error explained: [submission/evaluation.md](submission/evaluation.md):
-(200010–200012), with blank reasons, several suppliers, items up and down, a prompt injection and a removed
-reason, run with gpt-6-luna and gpt-5.6-luna (previous generation).
+cost, so the tool uses gpt-6-luna. Details and every error explained: [submission/evaluation.md](submission/evaluation.md).
 
 ## Security
 - File type (`.csv`, `.txt`, `.xlsx`) and size (20 MB) limits; links not followed; spreadsheet formulas never
@@ -141,8 +143,8 @@ template is ignored (mitigation: the tool flags blank and vague reasons per supp
 (the tool reports it).
 
 ## AI assistance
-Claude (Anthropic) helped plan the work, explain the requirements, and write and review code, tests and
-documentation. I reviewed, ran and tested every part and can explain it.
+I used an AI coding assistant (Claude Code) for scaffolding, debugging and drafting documentation. I designed the
+approach, reviewed, ran and tested every part, and can explain all of it.
 
 ## Licence
 MIT, see [LICENSE](LICENSE).
