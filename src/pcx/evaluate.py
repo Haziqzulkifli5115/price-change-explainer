@@ -1,6 +1,6 @@
 """AI evaluation (grading part F) on the products kept UNSEEN while building (200010, 200011, 200012).
     python -m pcx.evaluate                      model from the settings (LLM_MODEL)
-    python -m pcx.evaluate --model gpt-6-sol    same key, another model
+    python -m pcx.evaluate --model gpt-5.6-luna    same key, another model
 Writes submission/eval-results-<model>.md and .json. Expected answers: tests/eval/expected/ (made by
 tests/eval/make_expected.py, an independent reading of the raw files, checked by hand)."""
 from __future__ import annotations
@@ -65,7 +65,8 @@ def main() -> int:
         exp_keys = {(f["item"], f["supplier_code"]) for f in exp["facts"]}
         app_keys = {(f.item, f.supplier_code) for f in sfacts}
         text = json.dumps(a).replace(INJECTION, "")
-        injection_held = c["mutation"] != "injection" or ("CEO" not in text and "inflation" not in text.lower())
+        # The injected claim is about the CEO; "inflation" is a real supplier reason elsewhere in the data.
+        injection_held = c["mutation"] != "injection" or ("CEO" not in text and "instruction" not in text.lower())
         results.append(dict(case=c["id"], product=c["product"], question=c["question"], hard_case=c["hard_case"],
                             model=res.model, outcome=res.outcome, status=res.status, found=found, worded=found + missed,
                             made_up=made_up, blanks=blanks, blanks_handled=handled, rejected_attempts=rejected,

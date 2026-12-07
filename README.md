@@ -100,7 +100,7 @@ See [submission/cost_estimate.md](submission/cost_estimate.md).
 ## Evaluation
 See [submission/evaluation.md](submission/evaluation.md): 5 questions on products kept unseen while building
 (200010–200012), with blank reasons, several suppliers, items up and down, a prompt injection and a removed
-reason, run with gpt-6-luna and gpt-6-sol.
+reason, run with gpt-6-luna and gpt-5.6-luna (previous generation).
 
 ## Security
 - File type (`.csv`, `.txt`, `.xlsx`) and size (20 MB) limits; links not followed; spreadsheet formulas never

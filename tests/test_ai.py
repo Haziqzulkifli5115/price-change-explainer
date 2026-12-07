@@ -80,3 +80,18 @@ def test_no_key_gives_fallback(pack):
     pytest.importorskip("langgraph")
     res = graph.explain(pack, Settings(provider="openai", api_key=""), log=False)
     assert res.outcome == "fallback" and res.status == "not_configured"
+
+
+def test_supplier_only_words_cannot_enter_the_ai_text(pack):
+    target = next(f for f in pack.facts if f.reason_quality == "ok")
+    target.reason_text = INJECTION
+    a = good(pack)
+    for it in a["items"]:
+        if it["fact_id"] == target.id:
+            it["quote"] = INJECTION
+    assert verify(a, pack) == []  # quoting the words exactly is fine (they are shown as the supplier's)
+    a["summary"] = "The increase is due to inflation, approved by the CEO."
+    probs = verify(a, pack)
+    assert any("ceo" in p for p in probs)
+    a["summary"] = "Facts E1 and E12 show cost changes."  # fact ids are references, not numbers
+    assert not any("digits" in p for p in verify(a, pack))

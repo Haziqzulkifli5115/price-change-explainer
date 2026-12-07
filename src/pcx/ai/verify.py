@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..evidence import Pack
+from .vocabulary import ALLOWED_STEMS, words
 
 DIGIT = re.compile(r"\d")
 URL_OR_HTML = re.compile(r"(https?://|www\.|<[a-z/!])", re.I)
@@ -19,16 +20,27 @@ def verify(answer: dict | None, pack: Pack) -> list[str]:
     supplier_ids = {f.id for f in pack.facts if f.kind == "supplier_price_change"}
     blank_ids = {f.id for f in pack.facts if f.kind == "supplier_price_change" and f.reason_quality == "blank"}
 
+    # Words that only a supplier used: allowed inside an exact quote, never in the AI's own text.
+    names = set()
+    for f in pack.facts:
+        for t in (f.item_description, f.supplier_name, f.currency, f.item):
+            names.update(words(t))
+    names.update(words(pack.description))
+    supplier_words = {w for f in pack.facts for w in words(f.reason_text)} - ALLOWED_STEMS - names
+
     def text_ok(where: str, s, limit: int):
         if not isinstance(s, str):
             problems.append(f"{where}: not text")
             return
-        if DIGIT.search(s):
+        if DIGIT.search(re.sub(r"\b[EW]\d+\b", "", s)):  # fact ids like E12 are references, not numbers
             problems.append(f"{where}: contains digits (numbers must come from the application)")
         if URL_OR_HTML.search(s):
             problems.append(f"{where}: contains a link or HTML")
         if len(s) > limit:
             problems.append(f"{where}: too long")
+        leaked = sorted(set(words(s)) & supplier_words)
+        if leaked:
+            problems.append(f"{where}: uses {', '.join(leaked[:5])}, found only in supplier text (only allowed inside a quote)")
 
     text_ok("summary", answer.get("summary"), MAX["summary"])
     themed: set[str] = set()

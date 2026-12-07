@@ -4,8 +4,8 @@ from decimal import Decimal
 
 PRICES = {
     "gpt-6-luna": (Decimal("0.10"), Decimal("0.50")),
-    # TODO(Haziq): fill in gpt-6-sol from the pricing page, with the date you read it.
-    "gpt-6-sol": (None, None),
+    "gpt-5.6-luna": (Decimal("0.20"), Decimal("1.20")),  # read 2026-12-07
+    "gpt-6-sol": (Decimal("2.00"), Decimal("10.00")),  # read 2026-12-07
 }
 UNKNOWN = (Decimal("5.00"), Decimal("20.00"))
 

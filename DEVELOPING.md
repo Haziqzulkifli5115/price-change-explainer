@@ -18,7 +18,7 @@ Copy-Item .env.example .env     # your key and the two legacy folders (or sample
 | `python -m pcx check` | re-costing reproduces SAP and FY2025 for every product |
 | `python -m pcx explain 200001` | comparison + AI explanation in the terminal |
 | `python -m pcx serve` | local web page on http://127.0.0.1:8765 |
-| `python -m pcx.evaluate [--model gpt-6-sol]` | evaluation on the unseen products, writes `submission/eval-results-*.md` |
+| `python -m pcx.evaluate [--model gpt-5.6-luna]` | evaluation on the unseen products, writes `submission/eval-results-*.md` |
 | `python sample_data/make_sample.py "<legacy folder>"` | rebuilds `sample_data/` (products 200001, 200004, 200009) |
 
 ## Build the installer

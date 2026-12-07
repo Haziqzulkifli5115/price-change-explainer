@@ -27,6 +27,19 @@ SCHEMA = {
 }
 
 
+def strip_control(value):
+    """Removes NUL and other control characters a model sometimes emits inside JSON strings: they are
+    invisible and would make an exact quote fail. Tabs and new lines are kept."""
+    import re
+    if isinstance(value, str):
+        return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", value)
+    if isinstance(value, list):
+        return [strip_control(v) for v in value]
+    if isinstance(value, dict):
+        return {k: strip_control(v) for k, v in value.items()}
+    return value
+
+
 @dataclass
 class LlmResult:
     output: dict | None
@@ -50,7 +63,7 @@ class OpenAiClient:
     def call(self, system: str, user: str) -> LlmResult:
         r = self._chat.invoke([("system", system), ("human", user)])
         usage = getattr(r["raw"], "usage_metadata", None) or {}
-        return LlmResult(r.get("parsed"), int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)))
+        return LlmResult(strip_control(r.get("parsed")), int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)))
 
 
 class FakeClient:
