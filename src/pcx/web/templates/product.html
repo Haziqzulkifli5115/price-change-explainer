@@ -1,55 +1,108 @@
 {% extends "base.html" %}
-{% block title %}{{ pack.product }} – Price change explainer{% endblock %}
+{% block title %}{{ pack.product }} {{ pack.description|nice }} – Price change explainer{% endblock %}
 {% block main %}
-<p><a href="{{ url_for('index') }}">← All products</a></p>
-<h1>{{ pack.product }} {{ pack.description }}</h1>
 {% set ch = D(pack.change) %}
-<p class="headline {{ 'up' if ch > 0 else 'down' }}">Material cost {{ '%+.4f'|format(ch) }} MYR ({{ pack.change_pct }}%) since FY2025: {{ pack.old_cost }} → {{ pack.new_cost }} MYR</p>
+<nav class="crumb" aria-label="Breadcrumb"><a href="{{ url_for('index') }}">Products</a></nav>
 
-<section aria-labelledby="checks"><h2 id="checks">Checks</h2>
-<ul>{% for c in pack.checks %}<li class="{{ 'ok' if c.ok == 'True' else 'bad' }}">{{ '✔' if c.ok == 'True' else '✘' }} {{ c.check }}: expected {{ c.expected }}, got {{ c.got }}</li>{% endfor %}</ul>
+<section class="product-head">
+  <h1><span class="code">{{ pack.product }}</span> {{ pack.description|nice }}</h1>
+  <p class="move {{ 'up' if ch > 0 else 'down' }}">
+    <span class="num big">{{ '%+.4f'|format(ch) }}</span> <span class="unit">MYR</span>
+    <span class="num pct">{{ pack.change_pct }}%</span>
+  </p>
+  <p class="lede">Material cost went from <strong class="num">{{ pack.old_cost }}</strong> in the FY2025 costing to <strong class="num">{{ pack.new_cost }}</strong> MYR in SAP today.</p>
 </section>
 
-<section aria-labelledby="ai"><h2 id="ai">Explanation</h2>
-<div id="ai-panel" data-code="{{ pack.product }}" aria-live="polite">
-  <button type="button" id="ai-button">Explain with AI</button>
-  <p class="muted">The AI only words the reasons below; every number and source comes from the files, and its answer is checked before it is shown.</p>
+<section class="bridge" aria-labelledby="bridge-h">
+  <h2 id="bridge-h">Where the change comes from</h2>
+  <ol class="bridge-rows">
+  {% for r in bridge.rows %}
+    <li class="b-row {{ r.kind }}">
+      <span class="b-label">{% if r.anchor %}<a href="#item-{{ r.anchor }}">{{ r.label|nice }}</a>{% else %}{{ r.label }}{% endif %}</span>
+      <span class="b-track" aria-hidden="true"><span class="b-bar" style="--l: {{ '%.2f'|format(r.left) }}%; --w: {{ '%.2f'|format(r.width) }}%"></span></span>
+      <span class="b-val num">{% if r.kind == 'total' %}{{ r.value }}{% else %}{{ '%+.4f'|format(r.value) }}{% endif %}</span>
+    </li>
+  {% endfor %}
+  </ol>
+  <p class="note">Axis starts at {{ bridge.axis_min }} MYR so small changes stay visible. Each item's push includes its suppliers' price changes and the exchange-rate effect.</p>
+</section>
+
+<div class="split">
+  <section class="items" aria-labelledby="items-h">
+    <div class="section-head">
+      <h2 id="items-h">Items that changed</h2>
+      <a class="quiet-link" href="{{ url_for('product_csv', code=pack.product) }}">Download as CSV</a>
+    </div>
+    <p class="note">Open an item to read each supplier's own words and where they were written.</p>
+    {% for l in lines %}
+    <details class="item {{ l.direction }}" id="item-{{ l.item }}">
+      <summary>
+        <span class="i-name"><span class="code">{{ l.item }}</span> {{ (l.item_description or '')|nice }}{% if D(l.qty) != 1 %} <span class="qty">× {{ D(l.qty).normalize() }}</span>{% endif %}</span>
+        <span class="i-flag">{% if not l.explained %}<span class="tag warn">Reason missing</span>{% endif %}</span>
+        <span class="i-val num">{{ '%+.4f'|format(D(l.contribution)) }}</span>
+        <span class="i-share num">{{ l.share_pct ~ '%' if l.share_pct else '' }}</span>
+      </summary>
+      <div class="i-body">
+        <p class="unit-line">Unit cost {{ l.old_unit_cost }} to {{ l.new_unit_cost }} MYR. Split: suppliers {{ l.price_effect }}, exchange rates {{ l.fx_effect }}{% if l.mix_effect not in ('0', '0.0000') %}, supplier mix {{ l.mix_effect }}{% endif %}, rounding {{ l.rounding_effect }}.</p>
+        <ul class="facts">
+        {% for fid in l.fact_ids %}{% set f = facts[fid] %}
+          <li id="{{ f.id }}" class="fact {{ f.direction }}">
+            <span class="fid">{{ f.id }}</span>
+            {% if f.kind == 'fx' %}
+              <div><strong>Exchange rate {{ f.currency }}</strong> {{ f.old_rate }} to {{ f.new_rate }} <span class="num eff">{{ f.myr_effect }} MYR</span>
+              <span class="src">{{ f.source }}</span></div>
+            {% elif f.kind == 'supplier_price_change' %}
+              <div><strong>{{ f.supplier_name|nice }}</strong> {{ f.currency }} {{ f.old_price }} to {{ f.new_price }} per {{ f.per }}, from {{ f.effective_date }} <span class="num eff">{{ f.myr_effect }} MYR</span>
+                <p class="says">{% if f.reason_quality == 'blank' %}<span class="tag warn">No reason recorded</span>{% else %}<q>{{ f.reason_text }}</q>{% if f.reason_quality != 'ok' %} <span class="tag warn">{{ f.reason_quality|capitalize }}</span>{% endif %}{% endif %}
+                {% for fl in f.flags %} <span class="tag bad">{{ fl|replace('_',' ')|capitalize }}</span>{% endfor %}</p>
+                <span class="src">{{ f.source }}</span></div>
+            {% else %}
+              <div><strong>{{ f.kind|replace('_',' ')|capitalize }}</strong>: {{ f.supplier_name|nice }} <span class="src">{{ f.source }}</span></div>
+            {% endif %}
+          </li>
+        {% endfor %}
+        </ul>
+      </div>
+    </details>
+    {% endfor %}
+  </section>
+
+  <aside class="side">
+    <section class="panel ai" aria-labelledby="ai-h">
+      <h2 id="ai-h">Explanation for the distributor</h2>
+      <div id="ai-panel" data-code="{{ pack.product }}" aria-live="polite">
+        <p class="note">Groups this year's supplier reasons by theme. Every quote is checked against the price lists before it is shown; numbers always come from the files.</p>
+        <button type="button" id="ai-button">Write the explanation</button>
+      </div>
+    </section>
+
+    <section class="panel-plain" aria-labelledby="checks-h">
+      <h2 id="checks-h">Checks</h2>
+      <ul class="checks">{% for c in pack.checks %}<li class="{{ 'ok' if c.ok == 'True' else 'bad' }}"><span class="mark" aria-hidden="true">{{ '✓' if c.ok == 'True' else '✕' }}</span> {{ c.check }} <span class="num">{{ c.got }}</span></li>{% endfor %}</ul>
+    </section>
+
+    <section class="panel-plain" aria-labelledby="warn-h">
+      <h2 id="warn-h">Data warnings</h2>
+      {% if pack.warnings %}<ul class="warns">{% for w in pack.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% else %}<p class="note">None for this product.</p>{% endif %}
+    </section>
+  </aside>
 </div>
-</section>
 
-<section aria-labelledby="items"><h2 id="items">Items that changed</h2>
-<p><a href="{{ url_for('product_csv', code=pack.product) }}">Download as CSV</a></p>
-<div class="table-wrap"><table>
-<thead><tr><th scope="col">Item</th><th scope="col" class="num">Old unit cost</th><th scope="col" class="num">New unit cost</th><th scope="col" class="num">Contribution MYR</th><th scope="col" class="num">Share %</th><th scope="col">Why (supplier's own words, with source)</th></tr></thead>
-<tbody>
-{% for l in lines %}
-<tr class="{{ l.direction }}"><td><strong>{{ l.item }}</strong> {{ l.item_description }}<br><span class="muted">qty {{ l.qty }}{% if not l.explained %} · <span class="badge warn">unexplained</span>{% endif %}</span></td>
-<td class="num">{{ l.old_unit_cost }}</td><td class="num">{{ l.new_unit_cost }}</td>
-<td class="num">{{ '%+.4f'|format(D(l.contribution)) }}</td><td class="num">{{ l.share_pct or '–' }}</td>
-<td><ul class="facts">
-{% for fid in l.fact_ids %}{% set f = facts[fid] %}
-<li id="{{ f.id }}"><span class="fid">{{ f.id }}</span>
-{% if f.kind == 'fx' %}Exchange rate {{ f.currency }} {{ f.old_rate }} → {{ f.new_rate }}: {{ f.myr_effect }} MYR <span class="src">{{ f.source }}</span>
-{% elif f.kind == 'supplier_price_change' %}<strong>{{ f.supplier_name }}</strong> {{ f.currency }} {{ f.old_price }} → {{ f.new_price }} /{{ f.per }} from {{ f.effective_date }} ({{ f.myr_effect }} MYR):
-  {% if f.reason_quality == 'blank' %}<span class="badge warn">No reason recorded</span>{% else %}“{{ f.reason_text }}” {% if f.reason_quality != 'ok' %}<span class="badge warn">{{ f.reason_quality }}</span>{% endif %}{% endif %}
-  {% for fl in f.flags %}<span class="badge bad">{{ fl|replace('_',' ') }}</span>{% endfor %}
-  <span class="src">{{ f.source }}</span>
-{% else %}{{ f.kind|replace('_',' ') }}: {{ f.supplier_name }} <span class="src">{{ f.source }}</span>{% endif %}
-</li>{% endfor %}
-<li class="muted">price {{ l.price_effect }} · FX {{ l.fx_effect }} · supplier mix {{ l.mix_effect }} · rounding {{ l.rounding_effect }}</li>
-</ul></td></tr>
-{% endfor %}
-</tbody></table></div>
-</section>
-
-<section aria-labelledby="warn"><h2 id="warn">Data warnings</h2>
-{% if pack.warnings %}<ul>{% for w in pack.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% else %}<p>None.</p>{% endif %}
-</section>
-
-<section aria-labelledby="next"><h2 id="next">What is likely to change next (2027 quotes)</h2>
-<div class="table-wrap"><table><thead><tr><th scope="col">Item</th><th scope="col">Supplier</th><th scope="col" class="num">Now</th><th scope="col" class="num">2027 quote</th><th scope="col" class="num">%</th><th scope="col">Remark and source</th></tr></thead><tbody>
-{% for o in outlook %}<tr><td>{{ o.item }}</td><td>{{ o.supplier }}{% if not o.known_in_sap %} <span class="badge bad">not in SAP</span>{% endif %}</td><td class="num">{{ o.current or '–' }}</td><td class="num">{{ o.quote or '–' }} {{ o.currency or '' }}</td><td class="num">{{ o.change_pct or '–' }}</td><td>{% if o.pending_reply %}<span class="badge warn">no reply yet</span> {% endif %}{{ o.remark or 'no remark' }} <span class="src">{{ o.source }}</span></td></tr>
-{% else %}<tr><td colspan="6">No 2027 quotes yet.</td></tr>{% endfor %}
-</tbody></table></div>
+<section class="outlook" aria-labelledby="next-h">
+  <h2 id="next-h">What is likely to change next</h2>
+  <p class="note">2027 quotes already received for this product's items. Not in SAP yet.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Item</th><th scope="col">Supplier</th><th scope="col" class="num">Now</th><th scope="col" class="num">2027 quote</th><th scope="col" class="num">Change</th><th scope="col">Remark</th></tr></thead>
+    <tbody>
+    {% for o in outlook %}<tr>
+      <td><span class="code">{{ o.item }}</span></td>
+      <td>{{ o.supplier|nice }}{% if not o.known_in_sap %} <span class="tag bad">Not in SAP</span>{% endif %}</td>
+      <td class="num">{{ o.current or '–' }}</td>
+      <td class="num">{{ o.quote or '–' }} {{ o.currency or '' }}</td>
+      <td class="num {{ 'up' if o.change_pct and o.change_pct[0] != '-' else 'down' }}">{{ (o.change_pct ~ '%') if o.change_pct else '–' }}</td>
+      <td>{% if o.pending_reply %}<span class="tag warn">No reply yet</span> {% endif %}{{ o.remark or 'No remark' }}<span class="src">{{ o.source }}</span></td>
+    </tr>{% else %}<tr><td colspan="6" class="empty">No 2027 quotes yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
 </section>
 {% endblock %}

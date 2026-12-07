@@ -1,26 +1,35 @@
 {% extends "base.html" %}
 {% block title %}Settings – Price change explainer{% endblock %}
 {% block main %}
-<h1>Settings</h1>
-<p>Saved in your own user folder ({{ "%APPDATA%\\PriceChangeExplainer\\settings.json" }}), never in the program or the repository.</p>
+<section class="page-head">
+  <h1>Settings</h1>
+  <p class="lede">Your AI key and the two folders the program reads. Saved in your own user folder, never in the program.</p>
+</section>
 {% if message %}<p class="alert" role="alert">{{ message }}</p>{% endif %}
-<form method="post" id="setup-form">
+<form method="post" id="setup-form" class="form">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <fieldset><legend>AI service key</legend>
-    <label for="api_key">Key (your own; the AI service charges your account)</label>
-    <input id="api_key" name="api_key" type="password" autocomplete="off" placeholder="{{ 'Current key: ' ~ s.masked_key() }}">
-    <p class="muted">Get a key at platform.openai.com → API keys.</p>
-    <button type="button" id="test-key">Test key</button> <span id="test-result" aria-live="polite"></span>
-    <details><summary>Advanced</summary><label for="model">Model</label><input id="model" name="model" value="{{ s.model }}"></details>
+  <fieldset>
+    <legend>AI service key</legend>
+    <label for="api_key">Your OpenAI key</label>
+    <div class="field-row">
+      <input id="api_key" name="api_key" type="password" autocomplete="off" placeholder="{{ 'Saved key ' ~ s.masked_key() if s.api_key else 'sk-…' }}">
+      <button type="button" id="test-key" class="btn-secondary">Test key</button>
+    </div>
+    <p class="hint" id="test-result" aria-live="polite">The AI service charges your account, about USD 0.003 per explanation. Get a key at platform.openai.com, API keys.</p>
+    <details><summary>Advanced</summary>
+      <label for="model">Model</label><input id="model" name="model" value="{{ s.model }}">
+    </details>
   </fieldset>
-  <fieldset><legend>Data folders (read only)</legend>
+  <fieldset>
+    <legend>Data folders</legend>
     <label for="exports">Folder with the SAP export files</label>
-    <input id="exports" name="exports" value="{{ s.exports_dir }}" placeholder="C:\...\Capstone1\exports"> <button type="button" class="pick" data-target="exports">Browse…</button>
-    {% if checks.exports %}<p class="muted">{{ checks.exports }}</p>{% endif %}
+    <div class="field-row"><input id="exports" name="exports" value="{{ s.exports_dir }}" placeholder="…\Capstone1\exports"><button type="button" class="pick btn-secondary" data-target="exports">Browse</button></div>
+    {% if checks.exports %}<p class="hint">{{ checks.exports }}</p>{% endif %}
     <label for="company">Folder with the company's Excel files</label>
-    <input id="company" name="company" value="{{ s.company_dir }}" placeholder="C:\...\Capstone1\company_files"> <button type="button" class="pick" data-target="company">Browse…</button>
-    {% if checks.company %}<p class="muted">{{ checks.company }}</p>{% endif %}
-    <label class="inline"><input type="checkbox" name="use_sample" value="1"> Use sample data instead (products 200001, 200004, 200009)</label>
+    <div class="field-row"><input id="company" name="company" value="{{ s.company_dir }}" placeholder="…\Capstone1\company_files"><button type="button" class="pick btn-secondary" data-target="company">Browse</button></div>
+    {% if checks.company %}<p class="hint">{{ checks.company }}</p>{% endif %}
+    <label class="inline"><input type="checkbox" name="use_sample" value="1"> Use the built-in sample instead (products 200001, 200004 and 200009)</label>
+    <p class="hint">Both folders are only read, never changed.</p>
   </fieldset>
   <button type="submit" id="save" {% if not s.api_key %}disabled{% endif %}>Save and start</button>
 </form>

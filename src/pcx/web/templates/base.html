@@ -9,12 +9,15 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
-    <a href="{{ url_for('index') }}" class="brand">Price change explainer</a>
-    <nav><a href="{{ url_for('index') }}">Products</a> <a href="{{ url_for('setup') }}">Settings</a></nav>
+  <header class="masthead">
+    <a href="{{ url_for('index') }}" class="wordmark"><span class="wm-mark" aria-hidden="true"></span>Price change explainer</a>
+    <nav aria-label="Main">
+      <a href="{{ url_for('index') }}" {% if request.endpoint in ('index','product') %}aria-current="page"{% endif %}>Products</a>
+      <a href="{{ url_for('setup') }}" {% if request.endpoint == 'setup' %}aria-current="page"{% endif %}>Settings</a>
+    </nav>
   </header>
   <main id="main">{% block main %}{% endblock %}</main>
-  <footer>Reads the SAP exports and the company's Excel files only. Never connects to the SAP database.</footer>
+  <footer class="foot">Reads the SAP export files and the company's Excel price lists. Never connects to the SAP database.</footer>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

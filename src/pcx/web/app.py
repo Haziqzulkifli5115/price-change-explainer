@@ -3,6 +3,7 @@ the checked AI answer (or the facts-only fallback), the 2027 outlook and the fir
 from __future__ import annotations
 
 import csv
+import re
 import io
 import secrets
 import threading
@@ -48,8 +49,60 @@ def folder_summary(path: str, kind: str) -> tuple[bool, str]:
     return ok, f"Found {len(pl)} price lists and {len(ob)} old product BOM files." if ok else "Expected the folders 'price_lists' and 'Old Product Bom' with Excel files."
 
 
+def cost_bridge(pack, top: int = 7) -> dict:
+    """The cost bridge: FY2025 cost, each item's push up or down (largest first, the rest grouped),
+    today's cost. Positions are percentages of an axis that starts just below the lowest running total,
+    so a 6 % change is visible; the page says where the axis starts."""
+    old, new = Decimal(pack.old_cost), Decimal(pack.new_cost)
+    moved = sorted([l for l in pack.lines if Decimal(l.contribution) != 0], key=lambda l: abs(Decimal(l.contribution)), reverse=True)
+    steps = [{"label": f"{l.item} {l.item_description or ''}".strip(), "value": Decimal(l.contribution), "anchor": l.item} for l in moved[:top]]
+    rest = moved[top:]
+    if rest:
+        steps.append({"label": f"{len(rest)} other items", "value": sum((Decimal(l.contribution) for l in rest), Decimal(0)), "anchor": None})
+    running, points = old, [old]
+    for st in steps:
+        st["start"] = running
+        running += st["value"]
+        st["end"] = running
+        points.append(running)
+    lo, hi = min(points + [new]), max(points + [new])
+    span = (hi - lo) or Decimal(1)
+    axis_min = lo - span * Decimal("0.6")
+    axis_max = hi + span * Decimal("0.08")
+    pct = lambda v: float((v - axis_min) / (axis_max - axis_min) * 100)
+    rows = [{"kind": "total", "label": "FY2025 costing", "left": 0.0, "width": pct(old), "value": old}]
+    for st in steps:
+        a, b = sorted((st["start"], st["end"]))
+        rows.append({"kind": "up" if st["value"] > 0 else "down", "label": st["label"], "anchor": st["anchor"],
+                     "left": pct(a), "width": max(pct(b) - pct(a), 0.4), "value": st["value"]})
+    rows.append({"kind": "total", "label": "Current SAP costing", "left": 0.0, "width": pct(new), "value": new})
+    return {"rows": rows, "axis_min": axis_min.quantize(Decimal("0.01"))}
+
+
+ACRONYMS = {"PC", "PP", "PCB", "LED", "NTC", "ABS", "LDPE", "SS", "MYR", "USD", "EUR", "CNY", "SDN", "BHD", "JSC", "CO", "LTD"}
+SPECIAL = {"GMBH": "GmbH"}
+
+
+def nice_name(text) -> str:
+    """'PC TRANSPARENT LID' -> 'PC Transparent Lid', 'SLOW COOKER 3.5L' -> 'Slow Cooker 3.5L',
+    'TRIAC BTA16' -> 'Triac BTA16'. Words with digits and known abbreviations stay in capitals."""
+    if not text:
+        return ""
+    words = []
+    for w in str(text).split():
+        core = w.strip("().,")
+        if core.upper() in SPECIAL:
+            words.append(SPECIAL[core.upper()])
+        elif any(ch.isdigit() for ch in w) or core.upper() in ACRONYMS:
+            words.append(w.upper())
+        else:
+            words.append(re.sub(r"[A-Za-z]+", lambda m: m.group(0).capitalize(), w.lower()))
+    return " ".join(words)
+
+
 def create_app() -> Flask:
     app = Flask(__name__, template_folder="templates", static_folder="static")
+    app.jinja_env.filters["nice"] = nice_name
     app.secret_key = secrets.token_hex(32)
     app.config.update(MAX_CONTENT_LENGTH=16 * 1024, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict")
 
@@ -64,7 +117,7 @@ def create_app() -> Flask:
     @app.after_request
     def headers(resp: Response):
         resp.headers.update({
-            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
             "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
         return resp
 
@@ -89,7 +142,10 @@ def create_app() -> Flask:
             rows.append({"code": p, "description": ds.product_description(p), "old": old, "new": new,
                          "change": (new - old) if old and new is not None else None, "pct": pct})
         rows.sort(key=lambda r: r["pct"] if r["pct"] is not None else Decimal(-999), reverse=True)
-        return render_template("index.html", rows=rows, issues=len(ds.issues), s=s)
+        top = max((abs(r["pct"]) for r in rows if r["pct"] is not None), default=Decimal(1)) or Decimal(1)
+        for r in rows:
+            r["bar"] = float(abs(r["pct"]) / top * 100) if r["pct"] is not None else 0
+        return render_template("index.html", rows=rows, issues=len(ds.issues), s=s, costing_date=ds.costing_date)
 
     @app.route("/product/<code>")
     def product(code: str):
@@ -102,7 +158,7 @@ def create_app() -> Flask:
         pack = evidence.build(ds, code)
         facts = {f.id: f for f in pack.facts}
         lines = sorted([l for l in pack.lines if l.direction != "same"], key=lambda l: Decimal(l.contribution), reverse=True)
-        return render_template("product.html", pack=pack, facts=facts, lines=lines, outlook=evidence.outlook_2027(ds, code),
+        return render_template("product.html", pack=pack, facts=facts, lines=lines, bridge=cost_bridge(pack), outlook=evidence.outlook_2027(ds, code),
                                D=Decimal, s=s)
 
     @app.post("/api/explain/<code>")

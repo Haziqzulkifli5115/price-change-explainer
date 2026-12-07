@@ -1,22 +1,22 @@
 {% extends "base.html" %}
 {% block main %}
-<h1>Why did a product's price change?</h1>
-<p>Choose a product. Material cost now (SAP costed BOM, {{ "costing date" }}) compared with last year's frozen costing (Old Product Bom, 31.12.2025).</p>
-<div class="table-wrap">
-<table>
-  <caption>Products, largest increase first</caption>
-  <thead><tr><th scope="col">Product</th><th scope="col">Description</th><th scope="col" class="num">FY2025 MYR</th><th scope="col" class="num">Now MYR</th><th scope="col" class="num">Change</th><th scope="col" class="num">%</th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-    <tr><td><a href="{{ url_for('product', code=r.code) }}">{{ r.code }}</a></td><td>{{ r.description }}</td>
-      <td class="num">{{ r.old }}</td><td class="num">{{ r.new }}</td>
-      <td class="num {{ 'up' if r.change and r.change > 0 else 'down' }}">{{ '%+.4f'|format(r.change) if r.change is not none else '–' }}</td>
-      <td class="num">{{ '%+.2f'|format(r.pct) if r.pct is not none else '–' }}</td></tr>
-  {% else %}
-    <tr><td colspan="6">No products found in the data folders.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
-<p class="muted">{{ issues }} data issues were found while reading the files (unknown suppliers, Excel/SAP disagreements, unanswered quotes). They are shown on each product page where they matter.</p>
+<section class="page-head">
+  <h1>Which product do you need to explain?</h1>
+  <p class="lede">Material cost in SAP today ({{ costing_date.strftime('%d.%m.%Y') }}) against last year's frozen costing (31.12.2025). Largest increase first.</p>
+</section>
+<ol class="ranking">
+{% for r in rows %}
+  <li>
+    <a class="rank-row" href="{{ url_for('product', code=r.code) }}">
+      <span class="rank-name"><span class="code">{{ r.code }}</span> {{ r.description|nice }}</span>
+      <span class="rank-cost num">{{ r.old }} <span class="arrow" aria-hidden="true">›</span> {{ r.new }} <span class="unit">MYR</span></span>
+      <span class="rank-bar" aria-hidden="true"><span class="bar {{ 'up' if r.change and r.change > 0 else 'down' }}" style="--w: {{ '%.1f'|format(r.bar) }}%"></span></span>
+      <span class="rank-pct num {{ 'up' if r.change and r.change > 0 else 'down' }}">{{ '%+.2f'|format(r.pct) if r.pct is not none else '–' }}%</span>
+    </a>
+  </li>
+{% else %}
+  <li class="empty">No products found. Check the data folders in <a href="{{ url_for('setup') }}">Settings</a>.</li>
+{% endfor %}
+</ol>
+<p class="note">{{ issues }} problems were found while reading the files: suppliers SAP does not know, Excel prices that disagree with SAP, quotes with no reply yet. Each product page lists the ones that affect it.</p>
 {% endblock %}

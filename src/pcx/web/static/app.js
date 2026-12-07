@@ -7,8 +7,8 @@
   if (panel) {
     document.getElementById('ai-button').addEventListener('click', async (ev) => {
       ev.target.disabled = true
-      const status = el('p', ' Comparing, asking the AI, checking the answer… (up to 30 seconds)')
-      status.prepend(el('span', undefined, 'spinner'))
+      const status = el('p', undefined, 'progress')
+      status.append(el('span', undefined, 'spinner'), el('span', 'Writing and checking the explanation. Up to 30 seconds.'))
       panel.append(status)
       try {
         const r = await fetch(`/api/explain/${panel.dataset.code}`, { method: 'POST', headers: { 'X-CSRF': csrf } })
@@ -22,13 +22,14 @@
   }
 
   function render(d) {
-    const box = el('div')
+    const box = el('div', undefined, 'ai-answer')
+    document.getElementById('ai-button').hidden = true
     if (d.outcome !== 'answer') {
-      box.append(el('p', `AI unavailable, showing the facts only. ${d.message || ''}`, 'alert'))
+      box.append(el('p', `${d.message || 'The explanation is not available.'} The items on the left show every supplier's words and source.`, 'fallback'))
       panel.append(box); return
     }
     const a = d.answer
-    box.append(el('p', 'AI-written, checked against the data', 'badge ok'))
+    box.append(el('span', 'Checked against the price lists', 'verified'))
     box.append(el('p', a.summary))
     for (const t of a.themes) {
       const s = el('div', undefined, 'answer-theme'); s.append(el('h3', t.theme)); s.append(el('p', t.explanation))
@@ -41,9 +42,9 @@
       }
       s.append(ul); box.append(s)
     }
-    if (a.unexplained_fact_ids.length) box.append(el('p', `No reason recorded: ${a.unexplained_fact_ids.join(', ')}`))
-    if (a.warnings.length) { box.append(el('h3', 'Warnings')); const ul = el('ul'); a.warnings.forEach(w => ul.append(el('li', w))); box.append(ul) }
-    box.append(el('p', `Model ${d.model}, prompt ${d.prompt_version}, ${d.tokens_in} + ${d.tokens_out} tokens, USD ${d.cost_usd}, ${d.latency_ms} ms`, 'muted'))
+    if (a.unexplained_fact_ids.length) box.append(el('p', `No reason recorded for ${a.unexplained_fact_ids.join(', ')}.`))
+    if (a.warnings.length) { box.append(el('h3', 'Points to check')); const ul = el('ul'); a.warnings.forEach(w => ul.append(el('li', w))); box.append(ul) }
+    box.append(el('p', `${d.model}, prompt ${d.prompt_version}. ${d.tokens_in} tokens in, ${d.tokens_out} out, USD ${d.cost_usd}, ${(d.latency_ms / 1000).toFixed(1)} s.`, 'meta'))
     panel.append(box)
   }
 
