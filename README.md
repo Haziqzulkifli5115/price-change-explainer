@@ -60,7 +60,9 @@ and `Old Product Bom`.
 
 ## Demo video
 <!-- Drag the .mp4 (max 3 minutes, under 10 MB) into the GitHub README editor and paste the link it gives here. -->
-VIDEO LINK HERE
+
+https://github.com/user-attachments/assets/2c76d3c0-7a7d-4b76-996f-2c987c7eb9e2
+
 
 ## Architecture
 ![Architecture](docs/architecture.png)
